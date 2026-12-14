@@ -88,6 +88,7 @@ body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc}
    <button id="tabEmpBtn" onclick="switchTab('emp')" class="px-4 py-2 font-bold text-sm whitespace-nowrap">إضافة موظف جديد</button>
    <button id="tabMgrBtn" onclick="switchTab('mgr')" class="px-4 py-2 font-bold text-sm whitespace-nowrap">إضافة مدير فرع</button>
    <button id="tabDevBtn" onclick="switchTab('dev')" class="px-4 py-2 font-bold text-sm whitespace-nowrap">الأجهزة</button>
+   <button id="tabAccBtn" onclick="switchTab('acc')" class="px-4 py-2 font-bold text-sm whitespace-nowrap">حساب الحضور</button>
   </div>
 
   <div id="tabEmp" class="space-y-6 hidden no-print">
@@ -117,16 +118,25 @@ body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc}
 
   <div id="tabMgr" class="space-y-6 hidden no-print">
    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 space-y-4">
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
      <div><label class="text-xs text-slate-400 mb-1 block">الفرع المسئول عنه:</label><select id="mgrBranchSelect" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-emerald-400 w-full"></select></div>
      <div><label class="text-xs text-slate-400 mb-1 block">اسم المستخدم:</label><input type="text" id="mgrUser" autocomplete="off" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white w-full"></div>
      <div><label class="text-xs text-slate-400 mb-1 block">كلمة السر (6 أحرف+):</label><input type="password" id="mgrPass" autocomplete="new-password" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white w-full"></div>
+     <div><label class="text-xs text-slate-400 mb-1 block">إيميل المدير (للتذكير الشهري):</label><input type="email" id="mgrEmail" dir="ltr" autocomplete="off" placeholder="اختياري" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white w-full"></div>
     </div>
     <button id="saveMgrBtn" onclick="saveAdmin()" class="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold py-2 px-6 rounded-lg text-sm">حفظ المدير</button>
    </div>
+   <div id="mailBox" class="bg-slate-900 p-4 rounded-xl border border-slate-700 space-y-3">
+    <h4 class="text-sm font-bold text-amber-400">التقرير الشهري بالإيميل (أول كل شهر)</h4>
+    <label class="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" id="mailAcct"> إرسال تقرير كل الفروع للمحاسب</label>
+    <label class="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" id="mailMgr"> إرسال تقرير فرعه لكل مدير فرع، مع تذكير بالمراجعة ثم الحذف</label>
+    <div><label class="text-xs text-slate-400 mb-1 block">صيغة المرفق:</label><select id="mailFmt" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-emerald-400"><option value="xlsx">Excel</option><option value="pdf">PDF</option><option value="both">الاتنين</option></select></div>
+    <button id="saveMailBtn" onclick="saveMail()" class="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold py-2 px-4 rounded-lg text-sm">حفظ إعدادات الإيميل</button>
+    <p class="text-xs text-slate-400">الإرسال متوقف لحد ما تفعّله. بيتبعت على الإيميلات المسجلة في جدول المديرين.</p>
+   </div>
    <div class="overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
     <table class="w-full text-right text-xs text-slate-300">
-     <thead class="bg-slate-800 text-slate-200"><tr><th class="p-3">الفرع المسئول</th><th class="p-3">اسم المستخدم</th></tr></thead>
+     <thead class="bg-slate-800 text-slate-200"><tr><th class="p-3">الفرع المسئول</th><th class="p-3">اسم المستخدم</th><th class="p-3">الإيميل</th></tr></thead>
      <tbody id="mgrTableBody"></tbody>
     </table>
    </div>
@@ -150,6 +160,36 @@ body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc}
     <table class="w-full text-right text-xs text-slate-300">
      <thead class="bg-slate-800 text-slate-200"><tr><th class="p-3">الفرع</th><th class="p-3">اسم الجهاز</th><th class="p-3">تاريخ التسجيل</th><th class="p-3 text-center">حذف</th></tr></thead>
      <tbody id="devTableBody"></tbody>
+    </table>
+   </div>
+  </div>
+
+  <div id="tabAcc" class="space-y-6 hidden no-print">
+   <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col sm:flex-row gap-3 sm:items-end">
+    <div><label class="text-xs text-slate-400 mb-1 block">الشهر:</label><input type="month" id="accMonth" placeholder="2026-10" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white"></div>
+    <div><label class="text-xs text-slate-400 mb-1 block">الفرع:</label><select id="accBranch" onchange="renderAcc()" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-emerald-400"></select></div>
+    <button onclick="loadAcc()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold py-2 px-4 rounded-lg">عرض</button>
+    <button onclick="exportAcc()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-bold py-2 px-4 rounded-lg border border-slate-600"><i class="fa-solid fa-file-excel"></i> تصدير Excel</button>
+   </div>
+   <p id="accNote" class="text-xs text-slate-400 px-1"></p>
+   <div class="overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
+    <table class="w-full text-right text-xs text-slate-300">
+     <thead class="bg-slate-800 text-slate-200"><tr><th class="p-3">الفرع</th><th class="p-3">الموظف</th><th class="p-3">أيام الحضور</th><th class="p-3">إجمالي الساعات</th><th class="p-3"></th></tr></thead>
+     <tbody id="accBody"></tbody>
+    </table>
+   </div>
+   <div id="accDetail" class="hidden overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
+    <h5 id="accDetailTitle" class="p-3 bg-slate-800 font-bold text-xs text-slate-200 border-b border-slate-700"></h5>
+    <table class="w-full text-right text-xs text-slate-300">
+     <thead class="bg-slate-800 text-slate-200"><tr><th class="p-3">التاريخ</th><th class="p-3">الدخول</th><th class="p-3">الخروج</th><th class="p-3">المدة</th></tr></thead>
+     <tbody id="accDetailBody"></tbody>
+    </table>
+   </div>
+   <div id="accReviewBox" class="hidden overflow-x-auto bg-amber-950/40 border border-amber-700/50 rounded-xl">
+    <h5 class="p-3 font-bold text-xs text-amber-300">تحتاج مراجعة (لا تُحسب في الأيام والساعات)</h5>
+    <table class="w-full text-right text-xs text-slate-300">
+     <thead><tr><th class="p-3">الفرع</th><th class="p-3">الموظف</th><th class="p-3">التاريخ</th><th class="p-3">الدخول</th><th class="p-3">الخروج</th><th class="p-3">السبب</th></tr></thead>
+     <tbody id="accReviewBody"></tbody>
     </table>
    </div>
   </div>
@@ -262,6 +302,8 @@ function clearPin2() { pin = ''; $('pinDisplay').value = ''; $('welcomeCard').cl
 // ---- الإدارة ----
 function toggleAdminModal() { $('adminModal').classList.toggle('hidden'); }
 const isGen = () => me && me.branch === 'الكل';
+const isAcct = () => me && me.branch === 'محاسب';
+let ACC = null;
 
 async function loginAdmin() {
   const u = $('adminUser').value.trim(), p = $('adminPass').value.trim();
@@ -273,18 +315,20 @@ async function loginAdmin() {
     token = r.token; me = { branch: r.branch, username: r.username };
     $('adminPass').value = '';
     $('adminLoginForm').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
-    $('dashboardTitle').textContent = isGen() ? 'لوحة الإدارة الموحدة' : 'لوحة إدارة - فرع ' + me.branch;
-    $('loggedAdminBadge').textContent = 'المستخدم الحالي: ' + me.username + ' (' + (isGen() ? 'مدير عام' : 'مدير فرع ' + me.branch) + ')';
+    const acc = isAcct();
+    $('dashboardTitle').textContent = acc ? 'لوحة المحاسب' : isGen() ? 'لوحة الإدارة الموحدة' : 'لوحة إدارة - فرع ' + me.branch;
+    $('loggedAdminBadge').textContent = 'المستخدم الحالي: ' + me.username + ' (' + (acc ? 'محاسب' : isGen() ? 'مدير عام' : 'مدير فرع ' + me.branch) + ')';
     $('tabMgrBtn').classList.toggle('hidden', !isGen());
+    ['tabEmpBtn', 'tabDevBtn', 'tabRepBtn'].forEach(i => $(i).classList.toggle('hidden', acc));
     $('addBranchWrapper').classList.toggle('hidden', !isGen());
-    switchTab('rep');
-    await refreshData();
+    $('accMonth').value = new Date().toLocaleDateString('en-CA').slice(0, 7);
+    if (acc) { switchTab('acc'); } else { switchTab('rep'); await refreshData(); }
     speakName(me.username, 'مرحباً بك يا ' + me.username, 'Welcome ' + me.username);
   } catch (e) { alert('خطأ في الاتصال'); }
   finally { $('loginBtn').disabled = false; }
 }
 function logoutAdmin(expired) {
-  token = null; me = null; D = { employees: [], logs: [], admins: [], branches: [], devices: [], thisDevice: null, devLock: false };
+  token = null; me = null; ACC = null; D = { employees: [], logs: [], admins: [], branches: [], devices: [], thisDevice: null, devLock: false };
   ['repTableBody', 'empTableBody', 'mgrTableBody', 'devTableBody'].forEach(i => $(i).innerHTML = '');
   $('adminDashboard').classList.add('hidden'); $('adminLoginForm').classList.remove('hidden');
   if (!expired) toggleAdminModal();
@@ -292,7 +336,7 @@ function logoutAdmin(expired) {
 async function refreshData() {
   const r = await api({ action: 'DATA', token, dev: devId() });
   if (!r.ok) return alert(r.msg);
-  D = r; updateBranchDropdowns(); renderTables(); renderDevices();
+  D = r; updateBranchDropdowns(); renderTables(); renderDevices(); renderMail();
 }
 function updateBranchDropdowns() {
   const keep = $('empBranchSelect').value, f = $('branchFilter').value;
@@ -301,7 +345,7 @@ function updateBranchDropdowns() {
   $('branchFilter').innerHTML = (isGen() ? '<option value="ALL">كل الفروع</option>' : '') + opts;
   $('empBranchSelect').innerHTML = opts;
   $('devBranchSelect').innerHTML = opts; $('devBranchSelect').disabled = !isGen();
-  $('mgrBranchSelect').innerHTML = '<option value="الكل">الكل (مدير عام)</option>' + opts;
+  $('mgrBranchSelect').innerHTML = '<option value="الكل">الكل (مدير عام)</option><option value="محاسب">محاسب (كل الفروع - قراءة فقط)</option>' + opts;
   if (keep && bs.includes(keep)) $('empBranchSelect').value = keep;
   if (f && [...$('branchFilter').options].some(o => o.value === f)) $('branchFilter').value = f;
   $('branchFilter').disabled = $('empBranchSelect').disabled = !isGen();
@@ -333,10 +377,10 @@ async function saveAdmin() {
   if (!u || p.length < 6) return alert('اكتب اسم المستخدم وكلمة سر من 6 أحرف على الأقل');
   $('saveMgrBtn').disabled = true;
   try {
-    const r = await api({ action: 'ADD_ADMIN', token, branch: $('mgrBranchSelect').value, username: u, password: p });
+    const r = await api({ action: 'ADD_ADMIN', token, branch: $('mgrBranchSelect').value, username: u, password: p, email: $('mgrEmail').value.trim() });
     if (!r.ok) return alert(r.msg);
     alert('تمت إضافة المدير (' + u + ')');
-    $('mgrUser').value = $('mgrPass').value = '';
+    $('mgrUser').value = $('mgrPass').value = $('mgrEmail').value = '';
     await refreshData();
   } catch (e) { alert('فشل الاتصال، لم يتم الحفظ'); }
   finally { $('saveMgrBtn').disabled = false; }
@@ -441,6 +485,64 @@ async function toggleDevLock() {
     await refreshData();
   } catch (e) { alert('فشل الاتصال'); }
 }
+const fmtH = m => Math.floor(m / 60) + ':' + String(Math.round(m) % 60).padStart(2, '0');
+async function loadAcc() {
+  const m = $('accMonth').value || new Date().toLocaleDateString('en-CA').slice(0, 7);
+  $('accMonth').value = m;
+  $('accNote').textContent = 'جاري الحساب...';
+  try {
+    const r = await api({ action: 'ACCT_DATA', token, month: m });
+    if (!r.ok) { $('accNote').textContent = r.msg || 'تعذر الحساب'; return; }
+    ACC = r;
+    const bs = [...new Set(r.employees.map(e => e.branch))].filter(Boolean), keep = $('accBranch').value;
+    $('accBranch').innerHTML = '<option value="ALL">كل الفروع</option>' + bs.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+    if (keep && bs.includes(keep)) $('accBranch').value = keep;
+    $('accDetail').classList.add('hidden');
+    renderAcc();
+  } catch (e) { $('accNote').textContent = 'فشل الاتصال'; }
+}
+function accSel() { const b = $('accBranch').value; return b && b !== 'ALL' ? b : null; }
+function accRows() { const b = accSel(); return ACC ? ACC.employees.filter(e => !b || e.branch === b) : []; }
+function renderAcc() {
+  const rows = accRows(), b = accSel();
+  $('accNote').textContent = ACC ? `شهر ${ACC.month}: بتتحسب بس الأيام اللي فيها دخول وخروج (لحد النهارده).` : '';
+  $('accBody').innerHTML = rows.map((e, i) => `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(e.branch)}</td><td class="p-3 font-bold text-white">${esc(e.name)}</td><td class="p-3">${e.days}</td><td class="p-3 text-emerald-400">${fmtH(e.minutes)}</td><td class="p-3"><button onclick="showAcc(${i})" class="text-sky-400 underline">التفاصيل</button></td></tr>`).join('');
+  const rv = ACC ? ACC.review.filter(x => !b || x.branch === b) : [];
+  $('accReviewBox').classList.toggle('hidden', !rv.length);
+  $('accReviewBody').innerHTML = rv.map(x => `<tr class="border-b border-slate-800"><td class="p-3">${esc(x.branch)}</td><td class="p-3 font-bold text-white">${esc(x.name)}</td><td class="p-3">${esc(x.date)}</td><td class="p-3">${esc(x.inTime)}</td><td class="p-3">${esc(x.outTime)}</td><td class="p-3 text-amber-300">${esc(x.why)}</td></tr>`).join('');
+}
+function showAcc(i) {
+  const e = accRows()[i]; if (!e) return;
+  $('accDetailTitle').textContent = `${e.name} - ${e.branch}: ${e.days} يوم، ${fmtH(e.minutes)} ساعة`;
+  $('accDetailBody').innerHTML = e.list.map(l => `<tr class="border-b border-slate-800"><td class="p-3">${esc(l.date)}</td><td class="p-3 text-emerald-400">${esc(l.inTime)}</td><td class="p-3 text-rose-400">${esc(l.outTime)}</td><td class="p-3">${fmtH(l.minutes)}</td></tr>`).join('') || '<tr><td class="p-3" colspan="4">لا توجد أيام مكتملة</td></tr>';
+  $('accDetail').classList.remove('hidden');
+}
+function exportAcc() {
+  const rows = accRows();
+  if (!rows.length) return alert('لا توجد بيانات للتصدير');
+  if (typeof XLSX === 'undefined') return alert('مكتبة التصدير غير متاحة الآن، تأكد من الإنترنت وأعد المحاولة');
+  const sum = [['الفرع', 'الموظف', 'أيام الحضور', 'إجمالي الساعات (س:د)', 'الساعات (عشري)']].concat(rows.map(e => [e.branch, e.name, e.days, fmtH(e.minutes), Math.round(e.minutes / 60 * 100) / 100]));
+  const det = [['الفرع', 'الموظف', 'التاريخ', 'الدخول', 'الخروج', 'المدة (س:د)']];
+  rows.forEach(e => e.list.forEach(l => det.push([e.branch, e.name, l.date, l.inTime, l.outTime, fmtH(l.minutes)])));
+  const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'الملخص');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'التفاصيل');
+  XLSX.writeFile(wb, `حساب_الحضور_${ACC.month}.xlsx`);
+}
+function renderMail() {
+  $('mailBox').classList.toggle('hidden', !isGen());
+  if (D.mail) { $('mailAcct').checked = D.mail.acct; $('mailMgr').checked = D.mail.mgr; $('mailFmt').value = D.mail.fmt; }
+}
+async function saveMail() {
+  $('saveMailBtn').disabled = true;
+  try {
+    const r = await api({ action: 'SET_MAIL', token, acct: $('mailAcct').checked, mgr: $('mailMgr').checked, fmt: $('mailFmt').value });
+    if (!r.ok) return alert(r.msg);
+    alert('تم حفظ إعدادات الإيميل');
+    await refreshData();
+  } catch (e) { alert('فشل الاتصال'); }
+  finally { $('saveMailBtn').disabled = false; }
+}
 async function delAllLogs() {
   const b = $('branchFilter').value || 'ALL', n = filteredLogs().length;
   if (!n) return alert('لا توجد سجلات للحذف');
@@ -460,7 +562,7 @@ function filteredLogs() {
 }
 function renderTables() {
   $('empTableBody').innerHTML = D.employees.map(e => `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(e.branchName)}</td><td class="p-3 font-bold text-white">${esc(e.fullName)}</td><td class="p-3">${esc(e.title)}</td></tr>`).join('');
-  $('mgrTableBody').innerHTML = D.admins.map(a => `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(a.branch)}</td><td class="p-3 font-bold text-emerald-400">${esc(a.username)}</td></tr>`).join('');
+  $('mgrTableBody').innerHTML = D.admins.map(a => `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(a.branch)}</td><td class="p-3 font-bold text-emerald-400">${esc(a.username)}</td><td class="p-3" dir="ltr">${esc(a.email)}</td></tr>`).join('');
   const ls = filteredLogs();
   $('reportCount').textContent = 'عدد السجلات المعروضة: ' + ls.length;
   $('repTableBody').innerHTML = ls.slice().reverse().map(l => `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(l.branchName)}</td><td class="p-3 font-bold text-white">${esc(l.empName)}</td><td class="p-3">${esc(l.date)}</td><td class="p-3 text-emerald-400">${esc(l.inTime)}</td><td class="p-3 text-rose-400">${esc(l.outTime)}</td><td class="p-3">${esc(l.status)}</td><td class="p-3 text-center hide-on-print">${photoLinks(l)}</td><td class="p-3 text-center hide-on-print"><button onclick="delLog('${esc(l.id)}')" class="text-rose-400 hover:text-rose-300 p-1"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
@@ -491,13 +593,15 @@ function exportCsv_() {
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 function switchTab(tab) {
+  if (isAcct()) tab = 'acc';
   if (tab === 'mgr' && !isGen()) tab = 'rep';
-  ['Emp', 'Mgr', 'Dev', 'Rep'].forEach(t => {
+  ['Emp', 'Mgr', 'Dev', 'Acc', 'Rep'].forEach(t => {
     $('tab' + t).classList.add('hidden');
     $('tab' + t + 'Btn').className = 'px-4 py-2 font-bold text-sm whitespace-nowrap text-slate-400' + ($('tab' + t + 'Btn').classList.contains('hidden') ? ' hidden' : '');
   });
-  const t = { emp: 'Emp', mgr: 'Mgr', dev: 'Dev', rep: 'Rep' }[tab];
+  const t = { emp: 'Emp', mgr: 'Mgr', dev: 'Dev', acc: 'Acc', rep: 'Rep' }[tab];
   $('tab' + t).classList.remove('hidden');
+  if (tab === 'acc' && !ACC) loadAcc();
   $('tab' + t + 'Btn').className = 'px-4 py-2 font-bold text-sm whitespace-nowrap text-' + (t === 'Mgr' ? 'amber' : 'emerald') + '-400 border-b-2 border-' + (t === 'Mgr' ? 'amber' : 'emerald') + '-500';
 }
 </script>
