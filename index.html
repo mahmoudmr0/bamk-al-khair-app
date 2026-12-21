@@ -58,7 +58,10 @@ body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc}
    <button id="btnIn" onclick="punch('IN')" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold py-3 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-right-to-bracket"></i> تسجيل دخول</button>
    <button id="btnOut" onclick="punch('OUT')" class="bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-extrabold py-3 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-right-from-bracket"></i> تسجيل خروج</button>
   </div>
+  <button id="btnBreak" onclick="punch('BREAK')" class="hidden mt-3 w-full bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-extrabold py-3 rounded-xl flex items-center justify-center gap-2"><i class="fa-solid fa-mug-hot"></i> بريك (بدء / إنهاء)</button>
+  <p id="brkHint" class="hidden text-[11px] text-slate-400 mt-2">لتنبيه نهاية البريك: سيب هذه الصفحة مفتوحة على الجهاز (ما تقفلهاش ولا تخلّي الجهاز ينام).</p>
   <div id="statusMsg" class="mt-4 text-sm font-semibold text-slate-400 min-h-[24px]"></div>
+  <div id="onBreak" class="hidden mt-4 p-3 rounded-xl border border-amber-700/50 bg-amber-950/30 text-right"></div>
  </div>
 </main>
 
@@ -89,6 +92,7 @@ body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc}
    <button id="tabMgrBtn" onclick="switchTab('mgr')" class="px-4 py-2 font-bold text-sm whitespace-nowrap">إضافة مدير فرع</button>
    <button id="tabDevBtn" onclick="switchTab('dev')" class="px-4 py-2 font-bold text-sm whitespace-nowrap">الأجهزة</button>
    <button id="tabAccBtn" onclick="switchTab('acc')" class="px-4 py-2 font-bold text-sm whitespace-nowrap">حساب الحضور</button>
+   <button id="tabBrkBtn" onclick="switchTab('brk')" class="px-4 py-2 font-bold text-sm whitespace-nowrap">البريك</button>
   </div>
 
   <div id="tabEmp" class="space-y-6 hidden no-print">
@@ -98,6 +102,10 @@ body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc}
      <div><label class="text-xs text-slate-400 mb-1 block">الاسم الكامل:</label><input type="text" id="empFullName" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white w-full"></div>
      <div><label class="text-xs text-slate-400 mb-1 block">المسمى الوظيفي:</label><input type="text" id="empJobTitle" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white w-full"></div>
      <div><label class="text-xs text-slate-400 mb-1 block">رقم البصمة (PIN) 4-6 أرقام:</label><input type="text" id="empPin" inputmode="numeric" maxlength="6" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white w-full"></div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+     <div><label class="text-xs text-slate-400 mb-1 block">أقصى عدد مرات للبريك في الشفت (0 = بدون حد):</label><input type="number" id="empBreaks" value="0" min="0" max="10" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white w-full"></div>
+     <div><label class="text-xs text-slate-400 mb-1 block">إجمالي دقايق البريك في الشفت (0 = بدون حد). لو الاتنين 0 يبقى البريك غير متاح:</label><input type="number" id="empBreakMin" min="0" max="240" placeholder="مثال: 60" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white w-full"></div>
     </div>
     <div class="flex flex-wrap items-center gap-3 pt-2">
      <button id="saveEmpBtn" onclick="saveEmployee()" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold py-2 px-4 rounded-lg text-sm">حفظ الموظف</button>
@@ -110,7 +118,7 @@ body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc}
    <div class="overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
     <h5 class="p-3 bg-slate-800 font-bold text-xs text-slate-200 border-b border-slate-700">قائمة الموظفين المسجلين</h5>
     <table class="w-full text-right text-xs text-slate-300">
-     <thead class="bg-slate-800 text-slate-200"><tr><th class="p-3">الفرع</th><th class="p-3">الاسم الكامل</th><th class="p-3">المسمى الوظيفي</th></tr></thead>
+     <thead class="bg-slate-800 text-slate-200"><tr><th class="p-3">الفرع</th><th class="p-3">الاسم الكامل</th><th class="p-3">المسمى الوظيفي</th><th class="p-3">البريك</th></tr></thead>
      <tbody id="empTableBody"></tbody>
     </table>
    </div>
@@ -194,6 +202,44 @@ body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc}
    </div>
   </div>
 
+  <div id="tabBrk" class="space-y-6 hidden no-print">
+   <div id="brkSetBox" class="bg-slate-900 p-4 rounded-xl border border-slate-700 space-y-2">
+    <label class="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" id="brkOn"> تفعيل البريك (يظهر زر "بريك" في شاشة التسجيل)</label>
+    <button id="saveBrkBtn" onclick="saveBrkOn()" class="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold py-2 px-4 rounded-lg text-sm">حفظ</button>
+    <p class="text-xs text-slate-400">البريك بيشتغل بس للموظفين اللي ليهم رصيد دقايق أو عدد مرات (من نموذج الموظف أو زر "تعديل"). تحدد ده وأنت بتضيف الموظف، أو من زر "تعديل" في قائمة الموظفين.</p>
+   </div>
+   <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col sm:flex-row gap-3 sm:items-end flex-wrap">
+    <div><label class="text-xs text-slate-400 mb-1 block">الشهر:</label><input type="month" id="brkMonth" placeholder="2026-10" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-white"></div>
+    <div><label class="text-xs text-slate-400 mb-1 block">الفرع:</label><select id="brkBranch" onchange="renderBrk()" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-emerald-400"></select></div>
+    <button onclick="loadBrk()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold py-2 px-4 rounded-lg">عرض</button>
+    <button onclick="exportBrk()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-bold py-2 px-4 rounded-lg border border-slate-600"><i class="fa-solid fa-file-excel"></i> تصدير Excel</button>
+    <button onclick="printBrk()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-bold py-2 px-4 rounded-lg border border-slate-600"><i class="fa-solid fa-print"></i> طباعة</button>
+    <button onclick="delBrk()" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 text-sm font-bold py-2 px-4 rounded-lg border border-rose-800"><i class="fa-solid fa-trash-can"></i> حذف المعروض</button>
+   </div>
+   <p id="brkNote" class="text-xs text-slate-400 px-1"></p>
+   <div id="brkNowBox" class="hidden overflow-x-auto bg-amber-950/30 border border-amber-700/50 rounded-xl">
+    <h5 class="p-3 font-bold text-xs text-amber-300">على البريك الآن (بيتحدّث كل دقيقة)</h5>
+    <table class="w-full text-right text-xs text-slate-300">
+     <thead><tr><th class="p-3">الفرع</th><th class="p-3">الموظف</th><th class="p-3">بدأ</th><th class="p-3">مضى</th><th class="p-3">الحالة</th></tr></thead>
+     <tbody id="brkNowBody"></tbody>
+    </table>
+   </div>
+   <div class="overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
+    <h5 class="p-3 bg-slate-800 font-bold text-xs text-slate-200 border-b border-slate-700">ملخص لكل موظف</h5>
+    <table class="w-full text-right text-xs text-slate-300">
+     <thead class="bg-slate-800 text-slate-200"><tr><th class="p-3">الفرع</th><th class="p-3">الموظف</th><th class="p-3">عدد البريكات</th><th class="p-3">إجمالي الدقايق</th><th class="p-3">المتوسط</th><th class="p-3">شفتات تجاوزت الرصيد</th><th class="p-3">مفتوح</th></tr></thead>
+     <tbody id="brkSumBody"></tbody>
+    </table>
+   </div>
+   <div class="overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
+    <h5 class="p-3 bg-slate-800 font-bold text-xs text-slate-200 border-b border-slate-700">كل البريكات</h5>
+    <table class="w-full text-right text-xs text-slate-300">
+     <thead class="bg-slate-800 text-slate-200"><tr><th class="p-3">الفرع</th><th class="p-3">الموظف</th><th class="p-3">التاريخ</th><th class="p-3">البداية</th><th class="p-3">النهاية</th><th class="p-3">المدة</th></tr></thead>
+     <tbody id="brkBody"></tbody>
+    </table>
+   </div>
+  </div>
+
   <div id="tabRep" class="space-y-6">
    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
     <div class="flex items-center gap-3 w-full sm:w-auto">
@@ -233,7 +279,7 @@ body{font-family:'Cairo',sans-serif;background:#0f172a;color:#f8fafc}
 </div>
 
 <script>
-const API = "https://script.google.com/macros/s/AKfycbyiqTDNAwux-BZ46p2dDSz1lAV1AIxjpvA_dQqDdwSENWXNZNFyUz21IeiS4VP5ndNt/exec";
+const API = "https://script.google.com/macros/s/AKfycbz6KCMe9--_LOKi4i9x5WLWcuXh27SkLK5_NcV8bU-W9pXOxTDqc6ga2lVXOvNBFGFV/exec";
 let D = { employees: [], logs: [], admins: [], branches: [], devices: [], thisDevice: null, devLock: false };
 let pin = '', token = null, me = null, busy = false;
 const $ = id => document.getElementById(id);
@@ -270,7 +316,7 @@ function setStatus(t, cls) { const s = $('statusMsg'); s.textContent = t; s.clas
     ? '<button onclick="clearPin()" class="nb bg-rose-900/60 text-rose-200 text-sm font-bold py-3 rounded-xl">مسح</button>'
     : k === 'B' ? '<button onclick="backspacePin()" class="nb bg-slate-700 text-slate-300 text-lg py-3 rounded-xl"><i class="fa-solid fa-delete-left"></i></button>'
     : `<button onclick="pressNum('${k}')" class="nb bg-slate-700 text-2xl font-bold text-slate-100 py-3 rounded-xl">${k}</button>`).join('');
-  fetch(API).then(r => r.json()).then(() => { $('camStatus').textContent = '● الجهاز متصل سحابياً'; })
+  fetch(API).then(r => r.json()).then(j => { $('camStatus').textContent = '● الجهاز متصل سحابياً'; $('btnBreak').classList.toggle('hidden', !j.breakOn); $('brkHint').classList.toggle('hidden', !j.breakOn); })
     .catch(() => { $('camStatus').textContent = '❌ خطأ في الاتصال بشيت جوجل'; });
 })();
 function pressNum(n) { if (pin.length < 6) { pin += n; $('pinDisplay').value = pin; } }
@@ -280,22 +326,25 @@ function clearPin() { pin = ''; $('pinDisplay').value = ''; $('welcomeCard').cla
 async function punch(type) {
   if (busy) return;
   if (pin.length < 4) { setStatus('❌ اكتب الرقم السري أولاً', 'text-rose-400'); return; }
-  busy = true; $('btnIn').disabled = $('btnOut').disabled = true;
+  unlockAudio(); busy = true; $('btnIn').disabled = $('btnOut').disabled = $('btnBreak').disabled = true;
   setStatus('جاري التسجيل...');
   try {
-    const photoP = snap();
+    const photoP = type === 'BREAK' ? Promise.resolve(null) : snap();
     const r = await api({ action: 'PUNCH', pin, type, dev: devId() });
     if (r.ok) {
       photoP.then(img => { if (img && r.photoToken) api({ action: 'PHOTO', token: r.photoToken, img }).catch(() => {}); });
       $('welcomeName').textContent = r.name; $('welcomeTitle').textContent = r.title; $('welcomeBranch').textContent = '📍 ' + r.branch;
       $('welcomeCard').classList.remove('hidden');
       const first = r.name.split(' ')[0];
-      if (type === 'IN') { setStatus('🟢 تم تسجيل دخول: ' + r.name, 'text-emerald-400'); speakName(r.name, 'تم تسجيل حضورك بنجاح يا ' + first, 'Check-in recorded. Welcome ' + first); }
+      if (type === 'BREAK') {
+        if (r.action === 'START') { addOnBreak(r.name, r.branch, r.remaining); setStatus('🟠 بدأ البريك: ' + r.name, 'text-amber-400'); speakName(r.name, 'بدأ البريك يا ' + first, 'Break started, ' + first); if (r.remaining != null) setStatus('🟠 بدأ البريك: ' + r.name + ' - المتبقي لك ' + r.remaining + ' دقيقة', 'text-amber-400'); }
+        else { removeOnBreak(r.name, r.branch); setStatus('🟢 انتهى البريك: ' + r.name + ' (' + r.minutes + ' دقيقة)' + (r.remaining != null ? ' - المتبقي ' + Math.max(0, r.remaining) + ' دقيقة' : ''), 'text-emerald-400'); speakName(r.name, 'انتهى البريك يا ' + first + '، مدته ' + r.minutes + ' دقيقة', 'Break ended, ' + first + ', ' + r.minutes + ' minutes'); }
+      } else if (type === 'IN') { setStatus('🟢 تم تسجيل دخول: ' + r.name, 'text-emerald-400'); speakName(r.name, 'تم تسجيل حضورك بنجاح يا ' + first, 'Check-in recorded. Welcome ' + first); }
       else { setStatus('🔴 تم تسجيل خروج: ' + r.name, 'text-rose-400'); speakName(r.name, 'تم تسجيل خروجك بنجاح يا ' + first, 'Check-out recorded. Goodbye ' + first); }
       setTimeout(clearPin2, 3000);
     } else { setStatus('⚠️ ' + r.msg, 'text-amber-400'); speak(r.msg); setTimeout(clearPin2, 3000); }
   } catch (e) { setStatus('❌ فشل الاتصال، لم يتم التسجيل. حاول مرة أخرى', 'text-rose-400'); }
-  busy = false; $('btnIn').disabled = $('btnOut').disabled = false;
+  busy = false; $('btnIn').disabled = $('btnOut').disabled = $('btnBreak').disabled = false;
 }
 function clearPin2() { pin = ''; $('pinDisplay').value = ''; $('welcomeCard').classList.add('hidden'); }
 
@@ -303,7 +352,7 @@ function clearPin2() { pin = ''; $('pinDisplay').value = ''; $('welcomeCard').cl
 function toggleAdminModal() { $('adminModal').classList.toggle('hidden'); }
 const isGen = () => me && me.branch === 'الكل';
 const isAcct = () => me && me.branch === 'محاسب';
-let ACC = null;
+let ACC = null, BRK = null;
 
 async function loginAdmin() {
   const u = $('adminUser').value.trim(), p = $('adminPass').value.trim();
@@ -319,16 +368,16 @@ async function loginAdmin() {
     $('dashboardTitle').textContent = acc ? 'لوحة المحاسب' : isGen() ? 'لوحة الإدارة الموحدة' : 'لوحة إدارة - فرع ' + me.branch;
     $('loggedAdminBadge').textContent = 'المستخدم الحالي: ' + me.username + ' (' + (acc ? 'محاسب' : isGen() ? 'مدير عام' : 'مدير فرع ' + me.branch) + ')';
     $('tabMgrBtn').classList.toggle('hidden', !isGen());
-    ['tabEmpBtn', 'tabDevBtn', 'tabRepBtn'].forEach(i => $(i).classList.toggle('hidden', acc));
+    ['tabEmpBtn', 'tabDevBtn', 'tabRepBtn', 'tabBrkBtn'].forEach(i => $(i).classList.toggle('hidden', acc));
     $('addBranchWrapper').classList.toggle('hidden', !isGen());
-    $('accMonth').value = new Date().toLocaleDateString('en-CA').slice(0, 7);
+    $('accMonth').value = $('brkMonth').value = new Date().toLocaleDateString('en-CA').slice(0, 7);
     if (acc) { switchTab('acc'); } else { switchTab('rep'); await refreshData(); }
     speakName(me.username, 'مرحباً بك يا ' + me.username, 'Welcome ' + me.username);
   } catch (e) { alert('خطأ في الاتصال'); }
   finally { $('loginBtn').disabled = false; }
 }
 function logoutAdmin(expired) {
-  token = null; me = null; ACC = null; D = { employees: [], logs: [], admins: [], branches: [], devices: [], thisDevice: null, devLock: false };
+  token = null; me = null; ACC = null; BRK = null; D = { employees: [], logs: [], admins: [], branches: [], devices: [], thisDevice: null, devLock: false };
   ['repTableBody', 'empTableBody', 'mgrTableBody', 'devTableBody'].forEach(i => $(i).innerHTML = '');
   $('adminDashboard').classList.add('hidden'); $('adminLoginForm').classList.remove('hidden');
   if (!expired) toggleAdminModal();
@@ -336,7 +385,7 @@ function logoutAdmin(expired) {
 async function refreshData() {
   const r = await api({ action: 'DATA', token, dev: devId() });
   if (!r.ok) return alert(r.msg);
-  D = r; updateBranchDropdowns(); renderTables(); renderDevices(); renderMail();
+  D = r; updateBranchDropdowns(); renderTables(); renderDevices(); renderMail(); renderBrkSet();
 }
 function updateBranchDropdowns() {
   const keep = $('empBranchSelect').value, f = $('branchFilter').value;
@@ -364,10 +413,10 @@ async function saveEmployee() {
   if (!/^\d{4,6}$/.test(p)) return alert('الـ PIN لازم يكون من 4 إلى 6 أرقام');
   $('saveEmpBtn').disabled = true;
   try {
-    const r = await api({ action: 'ADD_EMP', token, branchName: $('empBranchSelect').value, fullName: n, title: t || 'موظف', pin: p });
+    const r = await api({ action: 'ADD_EMP', token, branchName: $('empBranchSelect').value, fullName: n, title: t || 'موظف', pin: p, breaks: $('empBreaks').value, breakMin: $('empBreakMin').value });
     if (!r.ok) return alert(r.msg);
     alert('تم حفظ الموظف بنجاح');
-    ['empFullName', 'empJobTitle', 'empPin'].forEach(i => $(i).value = '');
+    ['empFullName', 'empJobTitle', 'empPin', 'empBreakMin'].forEach(i => $(i).value = ''); $('empBreaks').value = '0';
     await refreshData();
   } catch (e) { alert('فشل الاتصال، لم يتم الحفظ'); }
   finally { $('saveEmpBtn').disabled = false; }
@@ -543,6 +592,156 @@ async function saveMail() {
   } catch (e) { alert('فشل الاتصال'); }
   finally { $('saveMailBtn').disabled = false; }
 }
+function renderBrkSet() {
+  $('brkSetBox').classList.toggle('hidden', !isGen());
+  $('brkOn').checked = !!D.breakOn;
+}
+async function saveBrkOn() {
+  $('saveBrkBtn').disabled = true;
+  try {
+    const r = await api({ action: 'SET_BREAK_ON', token, on: $('brkOn').checked });
+    if (!r.ok) return alert(r.msg);
+    alert($('brkOn').checked ? 'تم تفعيل البريك' : 'تم إيقاف البريك');
+    await refreshData();
+  } catch (e) { alert('فشل الاتصال'); }
+  finally { $('saveBrkBtn').disabled = false; }
+}
+async function editBreak(id) {
+  const e = D.employees.find(x => x.id === id); if (!e) return;
+  const m = prompt('إجمالي دقايق البريك في الشفت لـ ' + e.fullName + ' (0 = بدون حد):', e.breakMin || 0);
+  if (m === null) return;
+  const n = prompt('أقصى عدد مرات للبريك (0 = بدون حد). لو الاتنين 0 يبقى البريك غير متاح:', e.breaks || 0);
+  if (n === null) return;
+  try {
+    const r = await api({ action: 'SET_EMP_BREAK', token, id, breaks: n, minutes: m });
+    if (!r.ok) return alert(r.msg);
+    await refreshData();
+  } catch (x) { alert('فشل الاتصال، لم يتم الحفظ'); }
+}
+async function loadBrk(quiet) {
+  const m = $('brkMonth').value || new Date().toLocaleDateString('en-CA').slice(0, 7);
+  $('brkMonth').value = m;
+  if (!quiet) $('brkNote').textContent = 'جاري التحميل...';
+  try {
+    const r = await api({ action: 'BREAKS_DATA', token, month: m });
+    if (!r.ok) { $('brkNote').textContent = r.msg || 'تعذر التحميل'; return; }
+    BRK = r;
+    const bs = [...new Set(r.rows.map(x => x.branch))].filter(Boolean), keep = $('brkBranch').value;
+    $('brkBranch').innerHTML = '<option value="ALL">كل الفروع</option>' + bs.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+    if (keep && bs.includes(keep)) $('brkBranch').value = keep;
+    renderBrk();
+  } catch (e) { $('brkNote').textContent = 'فشل الاتصال'; }
+}
+function brkSel() { const b = $('brkBranch').value; return b && b !== 'ALL' ? b : null; }
+function brkRows() { const b = brkSel(); return BRK ? BRK.rows.filter(x => !b || x.branch === b) : []; }
+function brkShiftSums(rows) { const m = {}; rows.forEach(x => { if (x.end !== '--') m[x.shift] = (m[x.shift] || 0) + x.minutes; }); return m; }
+function brkSummary(rows) {
+  const m = {}, sums = brkShiftSums(rows);
+  rows.forEach(x => {
+    const e = m[x.branch + '|' + x.name] || (m[x.branch + '|' + x.name] = { branch: x.branch, name: x.name, count: 0, done: 0, total: 0, over: 0, open: 0, seen: {} });
+    e.count++;
+    if (x.end === '--') e.open++; else { e.done++; e.total += x.minutes; }
+    if (x.allowed > 0 && sums[x.shift] > x.allowed && !e.seen[x.shift]) { e.seen[x.shift] = 1; e.over++; }
+  });
+  return Object.values(m).sort((a, b) => String(a.branch).localeCompare(String(b.branch)) || String(a.name).localeCompare(String(b.name)));
+}
+function renderBrk() {
+  const rows = brkRows(), sm = brkSummary(rows), sums = brkShiftSums(rows);
+  $('brkNote').textContent = BRK ? `شهر ${BRK.month}: ${rows.length} بريك` : '';
+  const bsel = brkSel(), op = BRK ? BRK.open.filter(x => !bsel || x.branch === bsel) : [];
+  $('brkNowBox').classList.toggle('hidden', !op.length);
+  const nowM = BRK ? minAt(String(BRK.serverNow).slice(0, 10), String(BRK.serverNow).slice(11)) : 0;
+  $('brkNowBody').innerHTML = op.map(x => {
+    const el = Math.max(0, Math.round(nowM - minAt(x.date, x.start)));
+    let st;
+    if (el > 720) st = '<span class="text-amber-300">مفتوح من يوم سابق (راجعه)</span>';
+    else if (x.remaining == null) st = 'بدون حد';
+    else { const rem = x.remaining - el; st = rem >= 0 ? `باقي ${rem} د` : `<span class="text-rose-400 font-bold">متأخر ${-rem} د</span>`; }
+    return `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(x.branch)}</td><td class="p-3 font-bold text-white">${esc(x.name)}</td><td class="p-3">${esc(x.date)} ${esc(x.start)}</td><td class="p-3">${el} د</td><td class="p-3">${st}</td></tr>`;
+  }).join('');
+  $('brkSumBody').innerHTML = sm.map(e => `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(e.branch)}</td><td class="p-3 font-bold text-white">${esc(e.name)}</td><td class="p-3">${e.count}</td><td class="p-3">${e.total} د</td><td class="p-3">${e.done ? Math.round(e.total / e.done) : 0} د</td><td class="p-3 ${e.over ? 'text-rose-400 font-bold' : ''}">${e.over}</td><td class="p-3 text-amber-300">${e.open ? e.open : ''}</td></tr>`).join('');
+  $('brkBody').innerHTML = rows.slice().reverse().map(x => {
+    const open = x.end === '--', over = x.allowed > 0 && sums[x.shift] > x.allowed;
+    return `<tr class="border-b border-slate-800 ${over ? 'bg-rose-950/40' : ''}"><td class="p-3 font-bold text-amber-400">${esc(x.branch)}</td><td class="p-3 font-bold text-white">${esc(x.name)}</td><td class="p-3">${esc(x.date)}</td><td class="p-3 text-emerald-400">${esc(x.start)}</td><td class="p-3 text-rose-400">${open ? 'مفتوح' : esc(x.end)}</td><td class="p-3">${open ? '--' : x.minutes + ' د'}${over ? ' (تجاوز الرصيد)' : ''}</td></tr>`;
+  }).join('');
+}
+function exportBrk() {
+  const rows = brkRows();
+  if (!rows.length) return alert('لا توجد بيانات للتصدير');
+  if (typeof XLSX === 'undefined') return alert('مكتبة التصدير غير متاحة الآن، تأكد من الإنترنت وأعد المحاولة');
+  const sum = [['الفرع', 'الموظف', 'عدد البريكات', 'إجمالي الدقايق', 'المتوسط', 'شفتات تجاوزت الرصيد', 'مفتوح']].concat(brkSummary(rows).map(e => [e.branch, e.name, e.count, e.total, e.done ? Math.round(e.total / e.done) : 0, e.over, e.open]));
+  const det = [['الفرع', 'الموظف', 'التاريخ', 'البداية', 'النهاية', 'المدة (دقيقة)']].concat(rows.map(x => [x.branch, x.name, x.date, x.start, x.end === '--' ? 'مفتوح' : x.end, x.end === '--' ? '' : x.minutes]));
+  const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'ملخص البريك');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'التفاصيل');
+  XLSX.writeFile(wb, `تقرير_البريك_${BRK.month}.xlsx`);
+}
+function printBrk() {
+  const rows = brkRows();
+  if (!rows.length) return alert('لا توجد سجلات للطباعة');
+  const tr = a => '<tr>' + a.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>';
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>تقرير البريك</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;padding:16px}h2,h3{margin:8px 0 4px}p{margin:0 0 10px;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px}th,td{border:1px solid #333;padding:5px;text-align:right}th{background:#eee}tr{page-break-inside:avoid}.np{margin:10px 0}@media print{.np{display:none}}</style></head><body><h2>تقرير البريك - ${esc(BRK.month)}</h2><p>${esc(brkSel() || 'كل الفروع')} - عدد البريكات: ${rows.length}</p><h3>الملخص</h3><table><thead><tr><th>الفرع</th><th>الموظف</th><th>عدد البريكات</th><th>إجمالي الدقايق</th><th>شفتات تجاوزت الرصيد</th></tr></thead><tbody>${brkSummary(rows).map(e => tr([e.branch, e.name, e.count, e.total, e.over])).join('')}</tbody></table><h3>التفاصيل</h3><table><thead><tr><th>الفرع</th><th>الموظف</th><th>التاريخ</th><th>البداية</th><th>النهاية</th><th>المدة</th></tr></thead><tbody>${rows.map(x => tr([x.branch, x.name, x.date, x.start, x.end === '--' ? 'مفتوح' : x.end, x.end === '--' ? '--' : x.minutes + ' د'])).join('')}</tbody></table><p class="np"><button onclick="window.print()" style="font-size:16px;padding:8px 18px">طباعة / حفظ PDF</button></p></body></html>`;
+  const w = window.open('', '_blank');
+  if (!w) return alert('المتصفح منع النافذة المنبثقة، اسمح بها لهذا الموقع ثم أعد المحاولة');
+  w.document.open(); w.document.write(html); w.document.close(); w.focus();
+  setTimeout(() => { try { w.print(); } catch (x) {} }, 600);
+}
+async function delBrk() {
+  const rows = brkRows(); if (!rows.length) return alert('لا توجد سجلات للحذف');
+  const b = brkSel() || (isGen() ? 'ALL' : me.branch);
+  if (!confirm(`سيتم حذف ${rows.length} بريك (${b === 'ALL' ? 'كل الفروع' : 'فرع ' + b}) عن شهر ${BRK.month} نهائياً. يفضل تصدير Excel أولاً. متابعة؟`)) return;
+  if (prompt('للتأكيد اكتب كلمة: حذف') !== 'حذف') return;
+  try {
+    const r = await api({ action: 'DELETE_BREAKS', token, branch: b, month: BRK.month });
+    if (!r.ok) return alert(r.msg);
+    alert('تم حذف ' + r.deleted + ' بريك');
+    await loadBrk();
+  } catch (e) { alert('فشل الاتصال، لم يتم الحذف'); }
+}
+// ===== تنبيه نهاية البريك على جهاز التسجيل (بيشتغل طالما الصفحة مفتوحة) =====
+let AC = null;
+function unlockAudio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+function beep(f, ms) {
+  try {
+    unlockAudio();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.value = f; g.gain.value = 0.2; o.connect(g); g.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + ms / 1000);
+  } catch (e) {}
+}
+const BK_KEY = 'brk_active';
+function brkLoad() { try { return JSON.parse(localStorage.getItem(BK_KEY) || '[]').filter(x => Date.now() - x.startAt < 12 * 3600000); } catch (e) { return []; } }
+function brkSave() { try { localStorage.setItem(BK_KEY, JSON.stringify(onBreak)); } catch (e) {} }
+let onBreak = brkLoad(), lastBeep = 0;
+function addOnBreak(name, branch, remaining) {
+  const k = branch + '|' + name;
+  onBreak = onBreak.filter(x => x.key !== k);
+  onBreak.push({ key: k, name: name, startAt: Date.now(), endAt: remaining != null ? Date.now() + Math.max(0, remaining) * 60000 : null });
+  brkSave(); renderOnBreak();
+}
+function removeOnBreak(name, branch) { const k = branch + '|' + name; onBreak = onBreak.filter(x => x.key !== k); brkSave(); renderOnBreak(); }
+function dismissBrk(i) { onBreak.splice(i, 1); brkSave(); renderOnBreak(); }
+function renderOnBreak() {
+  const box = $('onBreak');
+  box.classList.toggle('hidden', !onBreak.length);
+  if (!onBreak.length) { box.innerHTML = ''; return; }
+  const now = Date.now(); let over = false;
+  box.innerHTML = '<div class="text-xs font-bold text-amber-300 mb-2">على البريك الآن</div>' + onBreak.map((x, i) => {
+    if (x.endAt == null) return `<div class="text-sm text-slate-200 py-1">${esc(x.name)} — مضى ${Math.floor((now - x.startAt) / 60000)} د</div>`;
+    const rem = Math.ceil((x.endAt - now) / 1000);
+    if (rem > 0) return `<div class="text-sm text-slate-200 py-1">${esc(x.name)} — باقي ${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, '0')}</div>`;
+    over = true;
+    if (!x.sp || now - x.sp > 120000) { x.sp = now; const f = String(x.name).split(' ')[0]; speakName(x.name, 'انتهى وقت بريك ' + f + '، برجاء العودة', 'Break time is over, ' + f + ', please return'); }
+    return `<div class="text-sm font-extrabold text-white bg-rose-600 rounded-lg p-2 my-1">⚠️ انتهى وقت بريك ${esc(x.name)}، برجاء العودة (متأخر ${Math.floor(-rem / 60)} د) <button onclick="dismissBrk(${i})" class="underline mx-2 text-xs">إخفاء</button></div>`;
+  }).join('');
+  if (over && now - lastBeep >= 6000) { lastBeep = now; beep(880, 200); setTimeout(() => beep(660, 300), 260); }
+}
+setInterval(renderOnBreak, 1000);
+function minAt(d, t) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d)), h = /^(\d{1,2}):(\d{2})/.exec(String(t));
+  return m && h ? Date.UTC(+m[1], +m[2] - 1, +m[3], +h[1], +h[2]) / 60000 : 0;
+}
+setInterval(() => { if (token && !$('tabBrk').classList.contains('hidden')) loadBrk(true); }, 60000);
 async function delAllLogs() {
   const b = $('branchFilter').value || 'ALL', n = filteredLogs().length;
   if (!n) return alert('لا توجد سجلات للحذف');
@@ -561,7 +760,7 @@ function filteredLogs() {
   return (!b || b === 'ALL') ? D.logs : D.logs.filter(l => l.branchName.trim() === b.trim());
 }
 function renderTables() {
-  $('empTableBody').innerHTML = D.employees.map(e => `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(e.branchName)}</td><td class="p-3 font-bold text-white">${esc(e.fullName)}</td><td class="p-3">${esc(e.title)}</td></tr>`).join('');
+  $('empTableBody').innerHTML = D.employees.map(e => `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(e.branchName)}</td><td class="p-3 font-bold text-white">${esc(e.fullName)}</td><td class="p-3">${esc(e.title)}</td><td class="p-3">${(e.breaks > 0 || e.breakMin > 0) ? (e.breakMin ? e.breakMin + ' دقيقة' : 'بدون حد دقايق') + (e.breaks ? ' / ' + e.breaks + ' مرات' : '') : 'غير متاح'} <button onclick="editBreak('${esc(e.id)}')" class="text-sky-400 underline mx-1">تعديل</button></td></tr>`).join('');
   $('mgrTableBody').innerHTML = D.admins.map(a => `<tr class="border-b border-slate-800"><td class="p-3 font-bold text-amber-400">${esc(a.branch)}</td><td class="p-3 font-bold text-emerald-400">${esc(a.username)}</td><td class="p-3" dir="ltr">${esc(a.email)}</td></tr>`).join('');
   const ls = filteredLogs();
   $('reportCount').textContent = 'عدد السجلات المعروضة: ' + ls.length;
@@ -595,13 +794,14 @@ function exportCsv_() {
 function switchTab(tab) {
   if (isAcct()) tab = 'acc';
   if (tab === 'mgr' && !isGen()) tab = 'rep';
-  ['Emp', 'Mgr', 'Dev', 'Acc', 'Rep'].forEach(t => {
+  ['Emp', 'Mgr', 'Dev', 'Acc', 'Brk', 'Rep'].forEach(t => {
     $('tab' + t).classList.add('hidden');
     $('tab' + t + 'Btn').className = 'px-4 py-2 font-bold text-sm whitespace-nowrap text-slate-400' + ($('tab' + t + 'Btn').classList.contains('hidden') ? ' hidden' : '');
   });
-  const t = { emp: 'Emp', mgr: 'Mgr', dev: 'Dev', acc: 'Acc', rep: 'Rep' }[tab];
+  const t = { emp: 'Emp', mgr: 'Mgr', dev: 'Dev', acc: 'Acc', brk: 'Brk', rep: 'Rep' }[tab];
   $('tab' + t).classList.remove('hidden');
   if (tab === 'acc' && !ACC) loadAcc();
+  if (tab === 'brk' && !BRK) loadBrk();
   $('tab' + t + 'Btn').className = 'px-4 py-2 font-bold text-sm whitespace-nowrap text-' + (t === 'Mgr' ? 'amber' : 'emerald') + '-400 border-b-2 border-' + (t === 'Mgr' ? 'amber' : 'emerald') + '-500';
 }
 </script>
